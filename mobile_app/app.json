@@ -15,6 +15,11 @@
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION"
       ]
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4d196520-4011-4f12-9722-d77239085f9a"
+      }
     }
   }
 }
