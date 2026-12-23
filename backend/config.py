@@ -22,6 +22,9 @@ SECRET_KEY = ""
 COOKIE_SECURE = False  # set True only on HTTPS
 REQUIRE_AI_LOGIN = False  # True for a shared installation
 
+# WeatherAPI.com configuration
+WEATHER_API_KEY = os.getenv("91ef93856ddd4ffcbb0194345262312", "")
+
 for name in list(globals()):
     if name.isupper() and name in os.environ:
         value = os.environ[name].strip()
