@@ -59,48 +59,86 @@ def coordinate(value, bound):
     raise Problem("Choose a valid location.")
 
 
+def weather_request(endpoint, **params):
+    key = getattr(config, "WEATHER_API_KEY", "").strip()
+    if not key:
+        raise Problem("Add WEATHER_API_KEY in Render environment settings.", 503)
+    try:
+        res = requests.get(
+            f"https://api.weatherapi.com/v1/{endpoint}.json",
+            params={"key": key, **params}, timeout=(6, 16), allow_redirects=False,
+        )
+        if res.status_code == 429:
+            raise Problem("WeatherAPI rate limit reached.", 429)
+        if res.status_code in (401, 403):
+            raise Problem("WeatherAPI refused access. Check your key and plan.", 502)
+        if res.status_code != 200:
+            raise Problem(f"WeatherAPI returned status {res.status_code}.", 502)
+        return res.json()
+    except (requests.RequestException, ValueError):
+        raise Problem("Could not read WeatherAPI data. Try again later.", 502) from None
+
+
 @lru_cache(maxsize=160)
 def places(query, day):
-    data = request_json(
-        "Open-Meteo",
-        "https://geocoding-api.open-meteo.com/v1/search",
-        params={"name": query, "count": 8, "language": "en", "format": "json", "countryCode": "IN"},
-    )
+    data = weather_request("search", q=query)
+    if not isinstance(data, list):
+        raise Problem("WeatherAPI returned an invalid location list.", 502)
     return [
-        {
-            "name": p["name"],
-            "state": p.get("admin1", ""),
-            "district": p.get("admin2", ""),
-            "lat": p["latitude"],
-            "lon": p["longitude"],
-        }
-        for p in data.get("results", [])
-        if all(k in p for k in ("latitude", "longitude", "name"))
+        {"name": p["name"], "state": p.get("region", ""), "district": "",
+         "lat": p["lat"], "lon": p["lon"]}
+        for p in data if p.get("country") == "India"
+        and all(k in p for k in ("name", "lat", "lon"))
     ]
+
+
+def wmo(code):
+    # Approximate conversion from WeatherAPI conditions to existing UI codes.
+    if code == 1000: return 0
+    if code == 1003: return 2
+    if code in (1006, 1009): return 3
+    if code in (1030, 1135, 1147): return 45
+    if code in (1087, 1273, 1276, 1279, 1282): return 95
+    if code in (1066, 1114, 1117, 1210, 1213, 1216, 1219, 1222, 1225, 1255, 1258): return 73
+    if code in (1150, 1153, 1072, 1168, 1171): return 51
+    if code in (1192, 1195, 1243, 1246): return 65
+    if code in (1063, 1180, 1183, 1186, 1189, 1240): return 61
+    if code in (1069, 1204, 1207, 1249, 1252): return 66
+    if code in (1237, 1261, 1264): return 77
+    if code in (1198, 1201): return 66
+    return None
 
 
 @lru_cache(maxsize=256)
 def forecast(lat, lon, quarter_hour):
-    params = {
-        "latitude": lat,
-        "longitude": lon,
-        "timezone": "Asia/Kolkata",
-        "forecast_days": 7,
-        "current": "temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day",
-        "daily": (
-            "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,"
-            "precipitation_probability_max,et0_fao_evapotranspiration"
-        ),
-    }
-    data = request_json("Open-Meteo", "https://api.open-meteo.com/v1/forecast", params=params)
+    data = weather_request("forecast", q=f"{lat},{lon}", days=3, aqi="no", alerts="no")
     try:
-        current, daily = data["current"], data["daily"]
-        if current["temperature_2m"] is None or not daily["time"]:
-            raise KeyError
-        days = [{key: arr[i] for key, arr in daily.items()} for i in range(len(daily["time"]))]
-        return {"current": current, "days": days, "timezone": "Asia/Kolkata"}
-    except (TypeError, IndexError, KeyError, AttributeError):
-        raise Problem("Open-Meteo did not return a complete forecast.", 502) from None
+        c = data["current"]
+        current = {
+            "temperature_2m": c["temp_c"],
+            "relative_humidity_2m": c["humidity"],
+            "wind_speed_10m": c["wind_kph"],
+            "weather_code": wmo(c["condition"]["code"]),
+            "is_day": c["is_day"],
+        }
+        days = []
+        for entry in data["forecast"]["forecastday"]:
+            d = entry["day"]
+            days.append({
+                "time": entry["date"],
+                "weather_code": wmo(d["condition"]["code"]),
+                "temperature_2m_max": d["maxtemp_c"],
+                "temperature_2m_min": d["mintemp_c"],
+                "precipitation_sum": d["totalprecip_mm"],
+                "precipitation_probability_max": d.get("daily_chance_of_rain"),
+                "et0_fao_evapotranspiration": None,
+            })
+        if not days:
+            raise KeyError("forecastday")
+        return {"current": current, "days": days,
+                "timezone": data.get("location", {}).get("tz_id", "Asia/Kolkata")}
+    except (TypeError, KeyError, AttributeError):
+        raise Problem("WeatherAPI did not return a complete forecast.", 502) from None
 
 
 MARKET_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
