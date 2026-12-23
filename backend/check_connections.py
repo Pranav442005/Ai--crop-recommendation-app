@@ -56,8 +56,8 @@ def model_info(model, key):
 
 if __name__ == "__main__":
     check("MongoDB", database)
-    check("Open-Meteo forecast", weather)
-    check("Open-Meteo city search", geo)
+    check("WeatherAPI forecast", weather)
+    check("WeatherAPI city search", geo)
     if config.DATA_GOV_API_KEY:
         check("AGMARKNET", market)
     else:
