@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+kisan_mitra_backend/config.py
+*.log
+*.pem
+*.key
+.vscode/
+.idea/
+.DS_Store

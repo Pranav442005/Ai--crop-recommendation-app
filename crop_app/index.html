@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#145a3b" />
+    <title>Kisan Mitra · Farm overview</title>
+    <link rel="icon" href="/assets/mark.svg" />
+    <link rel="stylesheet" href="/ui/style.css" />
+    <link rel="preload" href="/assets/DMSans_700Bold.ttf" as="font" type="font/ttf" crossorigin />
+    <script defer src="/ui/script.js"></script>
+    <script defer src="/ui/ai.js"></script>
+    <script defer src="/ui/market.js"></script>
+    <script defer src="/ui/farm.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap bar">
+        <a href="#home" class="brand" aria-label="Kisan Mitra home"
+          ><img src="/assets/mark.svg" alt="" />Kisan<span>Mitra</span></a
+        >
+        <nav id="nav" aria-label="Main"></nav>
+        <div class="account" id="account"></div>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1"><p>Opening your farm dashboard…</p></main>
+    <footer class="wrap">
+      <span>Kisan Mitra</span>
+      <div>
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a> ·
+        <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> ·
+        <a
+          href="https://www.data.gov.in/catalog/current-daily-price-various-commodities-various-markets-mandi"
+          target="_blank"
+          rel="noreferrer"
+          >AGMARKNET</a
+        >
+      </div>
+      <button class="link" data-act="setup">Connection status</button>
+    </footer>
+    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <noscript>Enable JavaScript to run Kisan Mitra.</noscript>
+  </body>
+</html>
