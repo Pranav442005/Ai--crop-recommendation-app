@@ -420,6 +420,19 @@ def delete_activity(entry):
         db().activity.delete_one(query)
     return jsonify(ok=True)
 
+@app.get("/api/test-db")
+def test_db():
+    database = db()
+
+    return jsonify(
+        status="connected",
+        database=database.name,
+        collections=database.list_collection_names(),
+        total_users=database.users.count_documents({}),
+        total_activity=database.activity.count_documents({})
+    )
+
+
 if __name__ == "__main__":
     from waitress import serve
 
