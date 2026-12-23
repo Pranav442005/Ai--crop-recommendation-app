@@ -420,6 +420,29 @@ def delete_activity(entry):
         db().activity.delete_one(query)
     return jsonify(ok=True)
 
+@app.route("/api/test-weather")
+def test_weather():
+    import requests
+
+    url = "https://api.open-meteo.com/v1/forecast"
+
+    params = {
+        "latitude": 18.52,
+        "longitude": 73.85,
+        "current_weather": "true"
+    }
+
+    try:
+        response = requests.get(url, params=params, timeout=15)
+
+        return {
+            "status_code": response.status_code,
+            "response": response.json()
+        }
+
+    except Exception as e:
+        return {"error": str(e)}, 500
+
 
 if __name__ == "__main__":
     from waitress import serve
